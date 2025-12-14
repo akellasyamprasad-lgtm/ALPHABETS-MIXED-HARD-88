@@ -1,5 +1,6 @@
 
-  <!DOCTYPE html>
+  
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -104,7 +105,7 @@ body{
 </head>
 <body>
 <div class="container" role="application" aria-label="Quiz app">
-  <div class="header">ZPPHS G.AGRAHARAM<span style="color:#B22222; font-weight:bold;">(AKELLA N V SYAM PRASAD)</span></div>
+  <div class="header">ఆకెళ్ళ ఎన్ వి శ్యాం ప్రసాద్, స్కూల్ అసిస్టెంట్ హిందీ(ZPPHS గంగలకుర్రు అగ్రహారం)</div>
 
   <div class="controls" role="region" aria-label="Quiz controls">
     <div class="control-item" title="Number of choices per question">
@@ -173,7 +174,7 @@ body{
    - clearer comments and small accessibility tweaks
    ========================= */
 
-/* --- dataset (same as original, truncated here for brevity) --- */
+/* --- dataset --- */   
 const questions = [
   
  { question: "न", options: ["భ", "ద", "త", "ప", "న", "థ", "స", "ధ"], correct: 4, answer: "న" },
@@ -264,8 +265,7 @@ const questions = [
     { question: "ఋ", options: ["ऊ", "अः", "औ", "ओ", "उ", "ऋ", "अं", "इ"], correct: 5, answer: "ऋ" },
     { question: "प", options: ["ణ", "ర", "ష", "భ", "ప", "ళ", "బ", "ఫ"], correct: 4, answer: "ప" },
     { question: "ఒ", options: ["आ", "उ", "ऊ", "ए", "ओ", "औ", "इ"], correct: 4, answer: "ओ" }
- 
- ];
+  ];
 
 /* --- UI refs --- */
 const choiceSelect = document.getElementById('choiceSelect');
@@ -309,7 +309,7 @@ const defaults = {
 let saved = localStorage.getItem(SETTINGS_KEY);
 let settings = saved ? JSON.parse(saved) : defaults;
 
-/* --- apply saved settings to UI --- */
+/* --- apply settings to UI --- */
 function applySettingsToUI(){
   if ([3,4,5,6].includes(settings.choices)) { choiceSelect.value = settings.choices; choiceCustom.style.display='none'; }
   else { choiceSelect.value='Custom'; choiceCustom.style.display=''; choiceCustom.value = settings.choices; }
@@ -377,11 +377,8 @@ function startActivityTimer(){
   },1000);
 }
 function stopActivityTimer(){
-  // Stop the ticking interval but keep activityStart so final elapsed time can be shown.
   if (activityInterval) clearInterval(activityInterval);
   activityInterval = null;
-  // DO NOT reset activityStart here — keep its value so showResults() can compute elapsed time.
-  // Do not reset the displayed text either; keep the last visible elapsed time.
 }
 
 /* --- countdown timer --- */
@@ -411,7 +408,6 @@ function startQuiz(){
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   selectsDirty = false;
 
-  // Prepare and sample questions
   const pool = JSON.parse(JSON.stringify(questions));
   shuffle(pool);
   currentSet = pool.slice(0, Math.min(settings.count, pool.length)).map(q => ({
@@ -420,16 +416,13 @@ function startQuiz(){
     answer: q.answer
   }));
 
-  // reset state
   idx = 0; userAnswers = new Array(currentSet.length).fill(null);
   quizEnded = false; mistakesCount = 0;
   updateMistakesDisplay();
 
-  // reset & start activity timer only once here
   stopActivityTimer();
   startActivityTimer();
 
-  // start countdown if enabled
   if (settings.timerEnabled && settings.time > 0) startTimer(settings.time); else startTimer(0);
 
   renderQuestion();
@@ -460,7 +453,6 @@ function renderQuestion(){
     btn.type = 'button';
     btn.dataset.value = opt;
     btn.textContent = opt;
-    // On click: evaluate answer but DO NOT restart activity timer
     btn.addEventListener('click', () => handleAnswer(q, opt, btn));
     optsWrap.appendChild(btn);
   });
@@ -471,7 +463,6 @@ function renderQuestion(){
 
 /* --- handle answer --- */
 function handleAnswer(qObj, chosen, chosenBtn){
-  // Do not restart activity timer here — only start it at quiz start.
   const buttons = Array.from(quizDiv.querySelectorAll('.answer-btn'));
   buttons.forEach(b => b.disabled = true);
   buttons.forEach(b => {
@@ -524,13 +515,25 @@ function showResults(){
     row.innerHTML = `<strong style="color:#fff">${i+1}. ${q.question}</strong><div style="margin-top:6px;color:${ok?'#ffd700':'#ff9aa2'}">Your: ${ua?ua:'—'}</div>${ok?'':`<div style="color:#ffd700">Ans: ${q.answer}</div>`}`;
     out.appendChild(row);
   });
+
   out.innerHTML += `<div style="margin-top:12px;color:#dff"><strong>Score: ${correct} / ${currentSet.length}</strong></div>`;
+
+  /* ✅ NEW: percentage of right answers */
+  const percent = currentSet.length ? Math.round((correct / currentSet.length) * 100) : 0;
+  out.innerHTML += `<div style="margin-top:8px;color:#90ee90"><strong>Percentage: ${percent}%</strong></div>`;
+
   if (settings && settings.mistakesEnabled){
     out.innerHTML += `<div style="margin-top:8px;color:#ffb3b3"><strong>Mistakes made: ${mistakesCount} (allowed ${settings.mistakesAllowed})</strong></div>`;
   }
-  if (activityStart){ const elapsedSecs = Math.floor((Date.now() - activityStart)/1000); out.innerHTML += `<div style="margin-top:8px;color:#ffb3b3"><strong>Elapsed time: ${formatTime(elapsedSecs)}</strong></div>`; }
+  if (activityStart){
+    const elapsedSecs = Math.floor((Date.now() - activityStart)/1000);
+    out.innerHTML += `<div style="margin-top:8px;color:#ffb3b3"><strong>Elapsed time: ${formatTime(elapsedSecs)}</strong></div>`;
+  }
 
-  const retakeBtn = document.createElement('button'); retakeBtn.textContent = 'Retake Quiz'; retakeBtn.className='small-btn'; retakeBtn.style.marginTop='12px';
+  const retakeBtn = document.createElement('button');
+  retakeBtn.textContent = 'Retake Quiz';
+  retakeBtn.className='small-btn';
+  retakeBtn.style.marginTop='12px';
   retakeBtn.addEventListener('click', startQuiz);
   out.appendChild(retakeBtn);
 
@@ -543,7 +546,7 @@ function showResults(){
 window.addEventListener('load', ()=>{ applySettingsToUI(); setTimeout(()=>{ if(!selectsDirty) startQuiz(); }, 120); });
 startBtn.addEventListener('click', startQuiz);
 
-/* --- themes (restored full set) --- */
+/* --- themes --- */
 const THEMES = {
   "Neon Night": { "--bg1":"#291c6e","--bg2":"#00167d","--panel":"#12132a","--accent":"#2debb0" },
   "Sunset Glow": { "--bg1":"#ff7e5f","--bg2":"#feb47b","--panel":"#2e1d12","--accent":"#ffd166" },
@@ -556,10 +559,9 @@ const THEMES = {
   "Elegant Gray": { "--bg1":"#2c2c2c","--bg2":"#1a1a1a","--panel":"#111111","--accent":"#bfbfbf" }
 };
 
-/* --- theme select population & apply (patched) --- */
 const themeSelect = document.getElementById('themeSelect');
 const THEME_KEY = "quiz_theme_choice";
-// populate the dropdown if the element exists
+
 if (themeSelect) {
   Object.keys(THEMES).forEach(name => {
     const opt = document.createElement('option');
@@ -568,7 +570,6 @@ if (themeSelect) {
     themeSelect.appendChild(opt);
   });
 
-  // load saved theme or default
   let savedTheme = localStorage.getItem(THEME_KEY) || "Neon Night";
   if (!THEMES[savedTheme]) savedTheme = "Neon Night";
   themeSelect.value = savedTheme;
@@ -582,32 +583,15 @@ if (themeSelect) {
     localStorage.setItem(THEME_KEY, name);
   }
 
-  // apply initial theme and hook change event
   applyTheme(savedTheme);
   themeSelect.addEventListener('change', ()=>{ applyTheme(themeSelect.value); });
 }
-
 </script>
 </body>
 </html>
 
-  
 
 
 
-
-
-
-
-
-
-
-
-
-
-              
-
-
-
-
-
+ 
+       
